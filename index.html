@@ -625,7 +625,7 @@ svg.i{width:18px;height:18px;flex:0 0 auto;display:block}
         <div class="card" style="margin-top:14px">
           <h3 style="margin:0 0 8px;font-size:17px">Daten</h3>
           <div class="privacy">🔒 Alle Daten bleiben nur auf diesem Gerät, in diesem Browser. Nichts wird hochgeladen.</div>
-          <div class="row" style="margin-top:10px"><button class="btn small" id="exportBtn">⬇ Sichern</button><button class="btn small" id="importBtn">⬆ Laden</button><input type="file" id="importFile" accept=".json,application/json" style="display:none"></div>
+          <div class="row" style="margin-top:10px"><button class="btn small" id="exportBtn">⬇ Sichern</button><button class="btn small" id="importBtn">⬆ Laden</button><input type="file" id="importFile" style="display:none"></div>
         </div>
       </div>
       <div id="classDetail"></div>
@@ -653,7 +653,7 @@ svg.i{width:18px;height:18px;flex:0 0 auto;display:block}
   <label class="toggle" style="margin-top:8px;box-shadow:none;background:transparent;padding-left:6px"><input type="checkbox" id="classAutoSwitch">Bei Stundenbeginn automatisch wechseln</label>
   <div class="row" style="margin-top:6px;gap:6px;flex-wrap:nowrap"><button class="btn small" id="classNew" style="flex:1">+ Neue Klasse</button><button class="btn small" id="classNewFile" style="flex:1">📄 Aus Datei</button></div>
 </div>
-<input type="file" id="impFile" accept=".pdf,.docx,.xlsx,.xls,.ods,.csv,.txt" style="display:none">
+<input type="file" id="impFile" style="display:none">
 <div class="modal" id="impModal"><div class="card modalCard">
   <div class="row"><h2 style="margin:0">📄 Klassenliste einlesen</h2><div class="spacer"></div><button class="btn small" id="impCancel">✕</button></div>
   <div id="impBusy">Datei wird gelesen …</div>
@@ -1669,21 +1669,32 @@ const Safari = {
     // Bewegung
     for (const a of this.animals.slice()) {
       if (a.state === "fleeing" && !a.speed) continue; // wartet noch auf den Start
-      if (a.state === "arriving" || a.state === "fleeing") {
+      if (a.state === "arriving" || a.state === "fleeing" || a.state === "wandering") {
         const d = a.tx - a.x, step = a.speed * dt * Math.sign(d);
         if (Math.abs(d) <= Math.abs(step)) {
           a.x = a.tx;
           if (a.state === "fleeing") { this.remove(a); continue; }
+          const wasWander = a.state === "wandering";
           a.state = "idle"; a.el.classList.remove("walking");
-          this.face(a, a.x < this.W / 2 ? 1 : -1);
+          if (!wasWander) this.face(a, a.x < this.W / 2 ? 1 : -1);
         } else a.x += step;
         if (a.state === "fleeing") { a.puffT = (a.puffT || 0) - dt; if (a.puffT <= 0) { a.puffT = 0.11; this.puff(a); } }
         this.pos(a);
       } else if (a.state === "idle" && running && !a.def.special) {
         a.idleT -= dt;
         if (a.idleT <= 0) {
-          a.idleT = 6 + rnd() * 10;
-          if (rnd() < 0.5) this.face(a, -a.dir);
+          a.idleT = 3 + rnd() * 7;
+          const r = rnd();
+          if (r < 0.6) {
+            // Herumspazieren: ein Stück um den eigenen Platz herum
+            const home = a.def.x * this.W / 1600, range = 110 + a.w * 0.6;
+            let t = home + (rnd() * 2 - 1) * range;
+            t = Math.max(a.w / 2 + 20, Math.min(this.W - a.w / 2 - 20, t));
+            if (Math.abs(t - a.x) > 35) {
+              a.tx = t; a.state = "wandering"; a.speed = 55 + rnd() * 45;
+              this.face(a, t > a.x ? 1 : -1); a.el.classList.remove("hop"); a.el.classList.add("walking");
+            }
+          } else if (r < 0.82) this.face(a, -a.dir);
           else { a.el.classList.remove("hop"); void a.el.offsetWidth; a.el.classList.add("hop"); }
         }
       }
