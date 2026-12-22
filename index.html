@@ -1110,8 +1110,8 @@ let wheelSession = null, wheelAngle = 0, spinning = false;
 function renderWheelSources() {
   const c = cls(); if (!c) return;
   const sel = $("#wheelSource"); const prev = sel.value;
-  sel.innerHTML = c.lists.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join("") + `<option value="__students">👥 Anwesende Schüler:innen</option>`;
-  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  sel.innerHTML = `<option value="__students">👥 Anwesende Schüler:innen</option>` + c.lists.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join("");
+  sel.value = [...sel.options].some(o => o.value === prev) ? prev : "__students";
 }
 function wheelItems() {
   const c = cls(); if (!c) return [];
